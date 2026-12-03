@@ -34,13 +34,24 @@ fn skeleton() -> TempDir {
 }
 
 fn install(app: &Path, flags: &[&str]) -> Output {
+    install_with(app, &[flags, &["--no-npm", "--no-migrate"]].concat())
+}
+
+fn install_with(app: &Path, flags: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_laravel-traga-admin-kit"))
         .arg("install")
         .arg(app)
         .args(flags)
-        .arg("--no-npm")
         .output()
         .unwrap()
+}
+
+/// The exact names in a directory, which `Path::exists` can't check on case-insensitive file systems.
+fn entries(dir: &Path) -> Vec<String> {
+    fs::read_dir(dir)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+        .collect()
 }
 
 fn read(app: &Path, path: &str) -> String {
@@ -52,7 +63,9 @@ fn installs_roles_and_permissions() {
     let app = skeleton();
 
     let output = install(app.path(), &["--permissions"]);
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{stderr}");
+    assert!(stderr.contains("Install the kit in a new application."));
 
     assert!(app.path().join("resources/js/pages/roles/Index.tsx").exists());
     assert!(app.path().join("resources/js/components/DataTable.tsx").exists());
@@ -70,7 +83,8 @@ fn installs_users_without_roles_and_permissions() {
     let output = install(app.path(), &["--users-only"]);
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
 
-    assert!(app.path().join("resources/js/pages/users/Index.tsx").exists());
+    assert!(entries(&app.path().join("resources/js/pages")).contains(&"Users".to_owned()));
+    assert!(app.path().join("resources/js/pages/Users/Index.tsx").exists());
     assert!(!app.path().join("resources/js/pages/roles/Index.tsx").exists());
     assert!(read(app.path(), "src/models/user.rs").contains("pub is_admin: bool"));
     assert!(!read(app.path(), "Cargo.toml").contains("laravel-permission-role-rust"));
@@ -106,6 +120,20 @@ fn changed_files_need_force_outside_a_terminal() {
     let output = install(app.path(), &["--users-only", "--force"]);
     assert!(output.status.success());
     assert_ne!(read(app.path(), "src/models/user.rs"), "// mine");
+}
+
+#[test]
+fn a_failed_migration_still_installs_the_kit() {
+    let app = skeleton();
+
+    // The skeleton can't be built, so `cargo run -- migrate` fails.
+    let output = install_with(app.path(), &["--users-only", "--no-npm"]);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+
+    assert!(output.status.success(), "{stderr}");
+    assert!(stderr.contains("The database wasn't migrated"));
+    assert!(stderr.contains("laravel migrate --seed"));
+    assert!(app.path().join("src/models/user.rs").exists());
 }
 
 #[test]

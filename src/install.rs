@@ -32,6 +32,10 @@ pub struct Options {
     /// Don't run `npm install` afterwards.
     #[arg(long)]
     no_npm: bool,
+
+    /// Don't migrate and seed the database afterwards.
+    #[arg(long)]
+    no_migrate: bool,
 }
 
 pub fn run(options: Options) -> Result<()> {
@@ -41,6 +45,11 @@ pub fn run(options: Options) -> Result<()> {
     ensure_laravel_app(&root)?;
 
     cliclack::intro("Traga Admin Kit")?;
+    cliclack::log::warning(
+        "Install the kit in a new application. It replaces pages, routes, models, and module files such as \
+         src/models/mod.rs, src/http/handlers/mod.rs, and src/routes/web.rs, so features you've already built \
+         may stop being loaded.",
+    )?;
 
     let stack = choose_stack(&options, interactive)?;
     let files = stubs::files(stack);
@@ -91,9 +100,17 @@ pub fn run(options: Options) -> Result<()> {
         npm_install(&root)?;
     }
 
+    let migrated = !options.no_migrate && migrate(&root)?;
+
+    let next_steps = if migrated {
+        "npm run dev"
+    } else {
+        "laravel migrate --seed      # or: cargo run -- migrate --seed\nnpm run dev"
+    };
+
     cliclack::note(
         "Next steps",
-        "laravel migrate --seed      # or: cargo run -- migrate --seed\nnpm run dev\n\nLog in as admin@example.com with the password \"password\".",
+        format!("{next_steps}\n\nLog in as admin@example.com with the password \"password\"."),
     )?;
     cliclack::outro("The admin kit is installed.")?;
 
@@ -189,6 +206,34 @@ fn npm_install(root: &Path) -> Result<()> {
     }
 
     Ok(())
+}
+
+/// Migrate and seed through the application's own binary, which works without the `laravel` CLI.
+/// The command shares the terminal so `migrate` can offer to create a missing database.
+fn migrate(root: &Path) -> Result<bool> {
+    cliclack::log::step("Migrating and seeding the database. The first build can take a few minutes.")?;
+
+    let status = Command::new("cargo")
+        .args(["run", "--", "migrate", "--seed"])
+        .current_dir(root)
+        .status();
+
+    match status {
+        Ok(status) if status.success() => {
+            cliclack::log::success("Migrated and seeded the database.")?;
+            Ok(true)
+        }
+        Ok(_) => {
+            cliclack::log::warning(
+                "The database wasn't migrated. Fix the error above, then run `laravel migrate --seed`.",
+            )?;
+            Ok(false)
+        }
+        Err(_) => {
+            cliclack::log::warning("Cargo couldn't be started. Run `laravel migrate --seed` yourself.")?;
+            Ok(false)
+        }
+    }
 }
 
 fn list(paths: &[&PathBuf]) -> String {

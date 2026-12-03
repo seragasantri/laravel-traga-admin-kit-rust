@@ -18,7 +18,8 @@ It can also install roles and permissions through [laravel-permission-role-rust]
 - A new Laravel for Rust 0.1.4 application with the Inertia React frontend.
 - Node.js and npm.
 
-The kit replaces files such as `src/routes/web.rs`, `src/models/user.rs`, and the React pages. Install it right after creating the application.
+> [!WARNING]
+> Install the kit in a new application. It replaces pages, routes, models, and module files such as `src/models/mod.rs`, `src/http/handlers/mod.rs`, and `src/routes/web.rs`. In an application you've already built on, your own models, handlers, and routes stop being loaded, and you'd have to add them back to those files yourself. The installer shows this warning too, and lists the files it would overwrite before changing anything.
 
 ## Installation
 
@@ -34,14 +35,17 @@ Run it in your application's directory:
 laravel-traga-admin-kit install
 ```
 
-The installer asks whether to install roles and permissions too, lists any files it would overwrite, then runs `npm install`. Afterwards, run the migrations with the seeder and start the development servers:
+The installer asks whether to install roles and permissions too, lists any files it would overwrite, and runs `npm install`. It then migrates and seeds the database with `cargo run -- migrate --seed`, so set up your database in `.env` first. If the database doesn't exist yet, `migrate` offers to create it. The first build can take a few minutes.
+
+Afterwards, start the development servers:
 
 ```shell
-laravel migrate --seed
 npm run dev
 ```
 
 Log in as `admin@example.com` with the password `password`.
+
+If the migrations fail, the files are still installed. Fix the error the installer shows, then run `laravel migrate --seed`. The seeder skips a database that already has the admin user, so running it again is safe.
 
 ### Options
 
@@ -52,6 +56,7 @@ Log in as `admin@example.com` with the password `password`.
 | `--users-only` | Install user management without roles and permissions, without asking. |
 | `--force` | Overwrite existing files without asking. |
 | `--no-npm` | Don't run `npm install`. |
+| `--no-migrate` | Don't migrate and seed the database. |
 
 Outside a terminal, such as in CI, pass `--permissions` or `--users-only`, and `--force` if files would be overwritten.
 

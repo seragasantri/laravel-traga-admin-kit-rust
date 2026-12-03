@@ -1,6 +1,6 @@
 [package]
 name = "laravel-traga-admin-kit-rust"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.85"
 description = "Admin starter kit installer for Laravel for Rust: auth, dashboard, profile, users, roles, and permissions with an Inertia + React frontend."

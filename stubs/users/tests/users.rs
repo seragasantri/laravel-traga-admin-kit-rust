@@ -56,7 +56,7 @@ async fn the_user_table_loads_after_the_page(app: Application) -> laravel::Resul
         .acting_as(&admin)
         .await
         .assert_inertia()
-        .component("users/Index")
+        .component("Users/Index")
         .missing("users")
         .equals("roles", json!(["admin", "member"]))
         .load_deferred_props()
@@ -173,7 +173,7 @@ async fn the_user_page_loads_their_access(app: Application) -> laravel::Result<(
         .acting_as(&admin)
         .await
         .assert_inertia()
-        .component("users/Show")
+        .component("Users/Show")
         .equals("canDelete", false)
         .load_deferred_props()
         .await

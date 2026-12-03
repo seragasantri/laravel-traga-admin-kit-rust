@@ -102,7 +102,7 @@ pub async fn index(
     let query = filters.clone();
 
     Ok(inertia::render(
-        "users/Index",
+        "Users/Index",
         props! {
             filters,
             roles => ["admin", "member"],
@@ -114,7 +114,7 @@ pub async fn index(
 pub async fn create(Authenticated(current): Authenticated<User>) -> laravel::Result<Page> {
     current.authorize(UserPolicy::create, ()).await?;
 
-    Ok(inertia::render("users/Create", ()))
+    Ok(inertia::render("Users/Create", ()))
 }
 
 pub async fn store(Valid(input): Valid<NewUser>) -> laravel::Result<Redirect> {
@@ -133,7 +133,7 @@ pub async fn show(Authenticated(current): Authenticated<User>, user: User) -> la
     let (role, permissions) = (user.role(), user.permissions());
 
     Ok(inertia::render(
-        "users/Show",
+        "Users/Show",
         props! {
             user,
             canUpdate => can_update,
@@ -148,7 +148,7 @@ pub async fn show(Authenticated(current): Authenticated<User>, user: User) -> la
 pub async fn edit(Authenticated(current): Authenticated<User>, user: User) -> laravel::Result<Page> {
     current.authorize(UserPolicy::update, &user).await?;
 
-    Ok(inertia::render("users/Edit", props! { user }))
+    Ok(inertia::render("Users/Edit", props! { user }))
 }
 
 pub async fn update(
